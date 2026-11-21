@@ -326,13 +326,13 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
     [self runBlock:^KIFTestStepResult(NSError **error) {
         KIFTestWaitCondition(view.isUserInteractionActuallyEnabled, error, @"View is not enabled for interaction: %@", view);
 
-        CGPoint tappablePointInElement = [self tappablePointInElement:element andView:view];
+        CGPoint tappablePointInElement = [view tappablePointInAccessibilityElement:element];
 
         // If the element isn't immediately tappable, try checking if it is contained within scroll views that can be scrolled to make it tappable.
         if (isnan(tappablePointInElement.x)) {
             [self _scrollViewToTappablePointIfNeeded:view element:element];
 
-            tappablePointInElement = [self tappablePointInElement:element andView:view];
+            tappablePointInElement = [view tappablePointInAccessibilityElement:element];
         }
         
         // This is mostly redundant of the test in _accessibilityElementWithLabel:
@@ -443,12 +443,12 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
         
         KIFTestWaitCondition(view.isUserInteractionActuallyEnabled, error, @"View is not enabled for interaction: %@", view);
 
-        CGPoint tappablePointInElement = [self tappablePointInElement:element andView:view];
+        CGPoint tappablePointInElement = [view tappablePointInAccessibilityElement:element];
         // If the element isn't immediately tappable, try checking if it is contained within scroll views that can be scrolled to make it tappable.
         if (isnan(tappablePointInElement.x)) {
             [self _scrollViewToTappablePointIfNeeded:view element:element];
 
-            tappablePointInElement = [self tappablePointInElement:element andView:view];
+            tappablePointInElement = [view tappablePointInAccessibilityElement:element];
         }
         
         // This is mostly redundant of the test in _accessibilityElementWithLabel:
@@ -1229,7 +1229,7 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
             return KIFTestStepResultWait;
         }
 
-        CGPoint tappablePointInElement = [self tappablePointInElement:element andView:view];
+        CGPoint tappablePointInElement = [view tappablePointInAccessibilityElement:element];
         [view tapAtPoint:tappablePointInElement];
         
         return KIFTestStepResultSuccess;
@@ -1363,7 +1363,7 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
     const NSUInteger kNumberOfPointsInSwipePath = 20;
 
     // Within this method, all geometry is done in the coordinate system of the view to swipe.
-    CGRect elementFrame = [self elementFrameForElement:element andView:viewToSwipe];
+    CGRect elementFrame = [viewToSwipe frameForAccessibilityElement:element];
 
     CGPoint swipeStart = CGPointCenteredInRect(elementFrame);
 
@@ -1433,7 +1433,7 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
     const NSUInteger kNumberOfPointsInScrollPath = 5;
 
     // Within this method, all geometry is done in the coordinate system of the view to scroll.
-    CGRect elementFrame = [self elementFrameForElement:element andView:viewToScroll];
+    CGRect elementFrame = [viewToScroll frameForAccessibilityElement:element];
 
     KIFDisplacement scrollDisplacement = CGPointMake(elementFrame.size.width * horizontalFraction, elementFrame.size.height * verticalFraction);
 
@@ -1734,13 +1734,13 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
 
         KIFTestWaitCondition(view.isUserInteractionActuallyEnabled, error, @"View is not enabled for interaction: %@", view);
 
-        CGPoint stepperPointToTap = [self tappablePointInElement:element andView:view];
+        CGPoint stepperPointToTap = [view tappablePointInAccessibilityElement:element];
         
         // If the element isn't immediately tappable, try checking if it is contained within scroll views that can be scrolled to make it tappable.
         if (isnan(stepperPointToTap.x)) {
             [self _scrollViewToTappablePointIfNeeded:view element:element];
 
-            stepperPointToTap = [self tappablePointInElement:element andView:view];
+            stepperPointToTap = [view tappablePointInAccessibilityElement:element];
         }
 
         switch (stepperDirection)
@@ -1766,36 +1766,6 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
     [self waitForAnimationsToFinish];
 }
 
-- (CGRect) elementFrameForElement:(UIAccessibilityElement *)element andView:(UIView *)view
-{
-    CGRect elementFrame;
-
-    // If the accessibilityFrame is not set, fallback to the view frame.
-    if (CGRectEqualToRect(CGRectZero, element.accessibilityFrame)) {
-        elementFrame.origin = CGPointZero;
-        elementFrame.size = view.frame.size;
-    } else {
-        elementFrame = [view.windowOrIdentityWindow convertRect:element.accessibilityFrame toView:view];
-    }
-    return elementFrame;
-}
-
-- (CGPoint) tappablePointInElement:(UIAccessibilityElement *)element andView:(UIView *)view
-{
-    // AccessibilityActivationPoint indicates where on the element assistive technologies should issue a tap event to activate the element.
-    // In the case where the property has not been explicitly set. The default value is the midpoint of the accessibility frame.
-    UIView *hitView = [view.window hitTest:element.accessibilityActivationPoint withEvent:nil];
-    if ([view isTappableWithHitTestResultView:hitView]) {
-        return [view.window convertPoint:element.accessibilityActivationPoint toView:view];
-    }
-    
-    // If the element's AccessibilityActivationPoint is not tappable, attempt to find a suitable tappable point within the element's frame.
-    CGRect elementFrame = [self elementFrameForElement:element andView:view];
-    CGPoint tappablePoint = [view tappablePointInRect:elementFrame];
-
-    return tappablePoint;
-}
-
 - (KIFDisplacement)_displacementForSwipingInDirection:(KIFSwipeDirection)direction;
 {
     switch (direction) {
@@ -1815,7 +1785,7 @@ static BOOL KIFUITestActorAnimationsEnabled = YES;
 
 - (void)_scrollViewToTappablePointIfNeeded:(UIView *)view element:(UIAccessibilityElement *)element
 {
-    CGRect elementFrame = [self elementFrameForElement:element andView:view];
+    CGRect elementFrame = [view frameForAccessibilityElement:element];
     UIView *container = view;
 
     do {

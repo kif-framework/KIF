@@ -94,6 +94,32 @@ typedef CGPoint KIFDisplacement;
  */
 - (CGPoint)tappablePointInRect:(CGRect)rect;
 
+/*!
+ @method frameForAccessibilityElement:
+ @abstract The frame of an accessibility element in the receiver's coordinates.
+ @discussion Falls back to the receiver's bounds if the element has no accessibility frame.
+ @param element An accessibility element contained in the receiver, or the receiver itself.
+ @result The element's frame in the receiver's coordinates.
+ */
+- (CGRect)frameForAccessibilityElement:(UIAccessibilityElement *)element;
+
+/*!
+ @method tappablePointInAccessibilityElement:
+ @abstract Finds a point in an accessibility element that is tappable.
+ @discussion Prefers the element's accessibility activation point, and otherwise looks for a tappable point within the element's frame.
+ @param element An accessibility element contained in the receiver, or the receiver itself.
+ @result A tappable point in the receiver's coordinates, or a point with NaN coordinates if there is none.
+ */
+- (CGPoint)tappablePointInAccessibilityElement:(UIAccessibilityElement *)element;
+
+/*!
+ @method isProbablyTappableInAccessibilityElement:
+ @abstract Whether or not the receiver can probably be tapped inside the given accessibility element.
+ @param element An accessibility element contained in the receiver, or the receiver itself.
+ @result Whether or not the element is probably tappable.
+ */
+- (BOOL)isProbablyTappableInAccessibilityElement:(UIAccessibilityElement *)element;
+
 - (UIEvent *)eventWithTouch:(UITouch *)touch;
 
 /*!

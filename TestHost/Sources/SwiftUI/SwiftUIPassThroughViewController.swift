@@ -69,8 +69,9 @@ final class SwiftUIPassThroughViewController: UIViewController {
 private final class PassThroughView: UIView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard let hitView = super.hitTest(point, with: event), hitView !== self else { return nil }
-        // A hosting view receives every touch in its bounds, so check whether SwiftUI drew anything under the point.
-        if hitView.layer.hitTest(convert(point, to: hitView.superview)) === hitView.layer {
+        // A hosting view receives every touch in its bounds. When it is the hit view itself, rather than a view
+        // SwiftUI put inside it, check whether SwiftUI drew anything under the point.
+        if hitView.superview === self, hitView.layer.hitTest(point) === hitView.layer {
             return nil
         }
         return hitView
