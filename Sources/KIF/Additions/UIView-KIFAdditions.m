@@ -898,8 +898,18 @@ NS_INLINE BOOL StringsMatchExceptLineBreaks(NSString *expected, NSString *actual
 
 - (BOOL)isProbablyTappable
 {
-    // There are some issues with the tappability check in WKWebViews, so if the view is a WKWebView we will just skip the check.
-    return [NSStringFromClass([self class]) isEqualToString:@"UIWebBrowserView"] || self.isTappable;
+    return [self isWebBrowserView] || self.isTappable;
+}
+
+- (BOOL)isProbablyTappableInAccessibilityElement:(UIAccessibilityElement *)element
+{
+    return [self isWebBrowserView] || !isnan([self tappablePointInAccessibilityElement:element].x);
+}
+
+// There are some issues with the tappability check in WKWebViews, so if the view is a WKWebView we will just skip the check.
+- (BOOL)isWebBrowserView
+{
+    return [NSStringFromClass([self class]) isEqualToString:@"UIWebBrowserView"];
 }
 
 // Is this view currently on screen?
@@ -1006,6 +1016,28 @@ NS_INLINE BOOL StringsMatchExceptLineBreaks(NSString *expected, NSString *actual
     }
     
     return CGPointMake(NAN, NAN);
+}
+
+- (CGRect)frameForAccessibilityElement:(UIAccessibilityElement *)element
+{
+    // If the accessibilityFrame is not set, fallback to the view's bounds.
+    if (CGRectEqualToRect(CGRectZero, element.accessibilityFrame)) {
+        return self.bounds;
+    }
+    return [self.windowOrIdentityWindow convertRect:element.accessibilityFrame toView:self];
+}
+
+- (CGPoint)tappablePointInAccessibilityElement:(UIAccessibilityElement *)element
+{
+    // AccessibilityActivationPoint indicates where on the element assistive technologies should issue a tap event to activate the element.
+    // In the case where the property has not been explicitly set. The default value is the midpoint of the accessibility frame.
+    UIView *hitView = [self.window hitTest:element.accessibilityActivationPoint withEvent:nil];
+    if ([self isTappableWithHitTestResultView:hitView]) {
+        return [self.window convertPoint:element.accessibilityActivationPoint toView:self];
+    }
+
+    // If the element's AccessibilityActivationPoint is not tappable, attempt to find a suitable tappable point within the element's frame.
+    return [self tappablePointInRect:[self frameForAccessibilityElement:element]];
 }
 
 - (UIEvent *)eventWithTouches:(NSArray *)touches

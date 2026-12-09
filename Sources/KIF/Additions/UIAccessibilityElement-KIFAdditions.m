@@ -255,7 +255,7 @@ MAKE_CATEGORIES_LOADABLE(UIAccessibilityElement_KIFAdditions)
         return nil;
     }
     
-    if (mustBeTappable && !view.isProbablyTappable) {
+    if (mustBeTappable && ![view isProbablyTappableInAccessibilityElement:element]) {
         // The scroll pass above only scrolls when the element lies outside its scroll view's
         // visible rect. An element inside the visible rect can still fail hit-testing when a
         // floating overlay (e.g. a tab bar or toolbar) covers it. Center the element in its
